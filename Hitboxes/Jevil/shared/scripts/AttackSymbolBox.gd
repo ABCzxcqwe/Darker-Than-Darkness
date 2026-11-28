@@ -34,7 +34,11 @@ func _process(delta: float) -> void:
 	if _elapsed >= FADE_START:
 		modulate.a = clampf(1.0 - (_elapsed - FADE_START) / (LIFETIME - FADE_START), 0.0, 1.0)
 
-	if _elapsed >= LIFETIME:
+	# Solo el servidor decide el fin de vida. Este nodo lo replica el
+	# MultiplayerSpawner de World/Projectiles: si el cliente también lo libera,
+	# su copia desaparece antes de que llegue el despawn del servidor y Godot
+	# reporta "on_despawn_receive: !pinfo.recv_nodes.has(net_id)".
+	if multiplayer.is_server() and _elapsed >= LIFETIME:
 		queue_free()
 
 

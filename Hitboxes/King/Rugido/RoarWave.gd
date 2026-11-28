@@ -37,5 +37,5 @@ func _process(delta: float) -> void:
 			var uv: Vector2 = cam.get_canvas_transform() * global_position / viewport_size
 			mat.set_shader_parameter("center", uv)
 
-	if _time >= duration:
+	if multiplayer.is_server() and _time >= duration:
 		queue_free()

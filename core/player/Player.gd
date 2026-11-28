@@ -1201,20 +1201,33 @@ func _rpc_jevil_ghost(pos: Vector2, dir: Vector2) -> void:
 	else:
 		ghost.global_position = pos
 		ghost.set("shoot_dir", dir)
-	# Buscar contenedor Projectiles, fallback a World o root
-	var world = get_tree().root.find_child("World", true, false)
-	var container: Node = null
-	if world:
-		container = world.get_node_or_null("Projectiles")
-	if container:
-		container.add_child(ghost, true)
-		ghost.global_position = pos
-	else:
-		get_tree().root.add_child(ghost)
-		ghost.global_position = pos
+	# Contenedor visual propio, FUERA de World/Projectiles. Ese contenedor lo
+	# vigila el MultiplayerSpawner y los nodos que solo existen en local pueden
+	# chocar con los nombres seriales de los proyectiles replicados
+	# (DiamondHitbox, DiamondHitbox2, ...): on_spawn_receive() aborta con
+	# ERR_INVALID_DATA si el nombre ya existe en el cliente.
+	var container := _get_local_visual_container()
+	container.add_child(ghost, true)
+	ghost.global_position = pos
 
 	# Ghost solo visual: JevilGhost ya programa su propio shrink (0.5s delay + width->0)
 	# Compat: no necesita notify_shoot externo
+
+
+## Contenedor de visuales locales (no replicados) fuera del spawn_path del
+## MultiplayerSpawner.
+func _get_local_visual_container() -> Node:
+	var world = get_tree().root.find_child("World", true, false)
+	var root_node: Node = world if world else get_tree().current_scene
+	if root_node == null or not is_instance_valid(root_node):
+		root_node = get_tree().root
+	var existing := root_node.get_node_or_null("LocalVisuals")
+	if existing:
+		return existing
+	var new_container := Node2D.new()
+	new_container.name = "LocalVisuals"
+	root_node.add_child(new_container)
+	return new_container
 
 
 # ── Sincronización desde el servidor ──────────────────────────────────

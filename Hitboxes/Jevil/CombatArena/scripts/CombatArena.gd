@@ -67,4 +67,14 @@ func _rpc_disappear() -> void:
 	var t := create_tween().set_parallel(true)
 	t.tween_property(self, "modulate:a", 0.0, 0.3)
 	t.tween_property(self, "scale", Vector2(0.92, 0.92), 0.3)
-	t.chain().tween_callback(queue_free)
+	t.chain().tween_callback(_finish_disappear)
+
+
+## La arena está replicada por el MultiplayerSpawner de World/Projectiles.
+## Solo el servidor la libera; el despawn llega a los clientes por red. Si el
+## cliente también hace queue_free() aquí, su copia se borra antes del despawn
+## del servidor y Godot reporta
+## "on_despawn_receive: !pinfo.recv_nodes.has(net_id)".
+func _finish_disappear() -> void:
+	if multiplayer.is_server():
+		queue_free()
