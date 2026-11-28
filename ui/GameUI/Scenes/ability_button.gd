@@ -122,6 +122,37 @@ func set_key_label(key_name: String) -> void:
 			set_evolution_stage(current_stage)
 
 
+## Activación táctil: el jugador puede tocar el botón de habilidad del HUD
+## (móvil) y se emite la misma acción ability_N que el teclado/mando.
+## En desktop se acepta click izquierdo para poder probar sin dispositivo.
+func _gui_input(event: InputEvent) -> void:
+	var pressed := false
+	if event is InputEventScreenTouch:
+		pressed = event.pressed
+	elif event is InputEventMouseButton and not OS.has_feature("mobile") \
+			and event.button_index == MOUSE_BUTTON_LEFT:
+		pressed = event.pressed
+	else:
+		return
+	if slot_index < 0:
+		return
+	_emit_slot_action(pressed)
+	accept_event()
+
+
+func _emit_slot_action(pressed: bool) -> void:
+	var action := "ability_%d" % slot_index
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = pressed
+	ev.strength = 1.0 if pressed else 0.0
+	Input.parse_input_event(ev)
+
+
 func _process(delta: float) -> void:
 	# Reintento de tracking de TP: si el relay no existía en setup (orden de
 	# inicio), sin esto el borde de evolución quedaba congelado para siempre.

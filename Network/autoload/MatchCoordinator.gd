@@ -83,7 +83,7 @@ func start_match_countdown() -> void:
 		return
 	if LobbyManager.selected_map == "" or not MapRegistry.has_map(LobbyManager.selected_map):
 		return
-	if LobbyManager.get_active_participants().size() < 2 and not DevMode.is_enabled():
+	if not LobbyManager.can_start_match():
 		return
 	_start_countdown_timer.start(NetConfig.MATCH_START_COUNTDOWN)
 	rpc("_sync_start_countdown", NetConfig.MATCH_START_COUNTDOWN)
@@ -109,7 +109,7 @@ func _on_start_countdown_timeout() -> void:
 		return
 	if LobbyManager.current_phase != LobbyManager.GamePhase.LOBBY:
 		return
-	if LobbyManager.get_active_participants().size() < 2 and not DevMode.is_enabled():
+	if not LobbyManager.can_start_match():
 		rpc("_sync_start_countdown_cancelled")
 		return
 	if LobbyManager.get_killer_candidates().is_empty() and LobbyManager.forced_killer_peer == -1:
@@ -416,10 +416,11 @@ func _server_return_to_lobby() -> void:
 	if sender == 0:
 		sender = multiplayer.get_unique_id()
 	var is_local_server := sender == multiplayer.get_unique_id()
-	if sender != LobbyManager.room_host_peer and not is_local_server:
-		NetLog.warn(TAG, "Peer %d intentó forzar el retorno al lobby sin permisos." % sender)
-		return
+	# Cualquier jugador registrado puede volver al lobby desde la pantalla de
+	# estadísticas. Antes solo se permitía al host, así que a los clientes el
+	# botón les quedaba sin efecto.
 	if not is_local_server and not LobbyManager.players.has(sender):
+		NetLog.warn(TAG, "Peer %d intentó volver al lobby sin estar registrado." % sender)
 		return
 	_returning_to_lobby = true
 	NetLog.info(TAG, "El room host ordenó volver al lobby.")
